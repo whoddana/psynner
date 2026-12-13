@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Agenda · horários</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' stroke='%2388718d' stroke-width='1.5' d='M12 21s-7-4.6-9.2-9.1C1.4 8.8 3 5.5 6.2 5.5c2 0 3.2 1 3.8 2.1.6-1.1 1.8-2.1 3.8-2.1 3.2 0 4.8 3.3 3.4 6.4C19 16.4 12 21 12 21z'/%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+:root{--lilas:#88718d;--lilas-c:#d8cbdc;--rosa:#e9dfe0;--t:#514653;--creme:#f3e9e5;--livre:#fff;--oc:#88718d;--cinza:#e4d9dc}
+*{box-sizing:border-box}
+body{margin:0;background:#cdb9c5;font-family:'DM Sans',system-ui,sans-serif;color:var(--t);padding:30px 18px}
+.app{max-width:1000px;margin:auto;background:var(--creme);border-radius:20px;box-shadow:0 15px 45px #6d58651a;padding:26px}
+h1{margin:0 0 4px;font-size:26px;font-weight:600}
+.sub{margin:0 0 18px;color:#7a6b7d}
+.nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+button{font:inherit;border:1px solid var(--lilas);background:#fff;color:var(--lilas);border-radius:20px;padding:8px 16px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.nav b{font-weight:600}
+table{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}
+th{font-weight:600;font-size:14px;color:var(--lilas);padding:4px 0}
+th small{display:block;font-weight:400;color:#7a6b7d}
+td.h{width:54px;font-weight:600;font-size:13px;text-align:right;padding-right:6px;color:var(--t)}
+td.c{height:38px;border-radius:10px;text-align:center;font-size:13px}
+.livre{background:var(--livre);border:1px dashed var(--lilas-c);color:#8a7a8d}
+.ocupado{background:var(--oc);color:#fff}
+.fora{background:var(--cinza);color:#a9999e}
+.leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:13px;color:#7a6b7d;align-items:center}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.leg i.livre{border:1px dashed var(--lilas-c)}
+.rod{margin-top:14px;font-size:12px;color:#8a7a8d}
+#msg{padding:30px 0;text-align:center;color:#7a6b7d}
+.livres{display:block;font-size:11px;font-weight:400;color:#7a6b7d}
+@media(max-width:600px){body{padding:10px}.app{padding:14px;border-radius:16px}td.h{width:40px;font-size:11px;padding-right:2px}td.c{font-size:11px;height:34px}th{font-size:12px}h1{font-size:21px}table{border-spacing:3px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Minha agenda</h1>
+  <p class="sub">Só os horários: quando estou ocupada e quando estou livre.</p>
+  <div id="msg">Carregando…</div>
+  <div id="corpo" hidden>
+    <div class="nav"><button id="ant" type="button">‹ Semana anterior</button><b id="per"></b><button id="prox" type="button">Próxima semana ›</button></div>
+    <table id="tab"></table>
+    <div class="leg"><span><i class="livre"></i>Livre</span><span><i class="ocupado"></i>Ocupada</span><span><i class="fora" style="background:var(--cinza)"></i>Sem atendimento / almoço / feriado</span></div>
+    <div class="rod" id="rod"></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NOMES=['Segunda','Terça','Quarta','Quinta','Sexta'];
+const hm=h=>Math.floor(h)+'h'+(h%1?'30':'00');
+const token=new URLSearchParams(location.search).get('t')||'';
+let dados=null, sem=0, timer=null;
+function semanas(){const m=new Map();dados.dias.forEach(d=>{const s=Math.floor(dados.dias.indexOf(d)/5);(m.get(s)||m.set(s,[]).get(s)).push(d)});return m}
+function br(iso){return iso.slice(8,10)+'/'+iso.slice(5,7)}
+function desenhar(){
+  const w=semanas().get(sem);if(!w)return;
+  $('per').textContent=br(w[0].data)+' a '+br(w[4].data);
+  $('ant').disabled=sem===0;$('prox').disabled=sem>=semanas().size-1;
+  const horas=[];for(let h=9;h<=18.5;h+=.5)horas.push(h);
+  let html='<tr><th></th>'+w.map((d,i)=>{
+    const livres=d.faixa&&!d.feriado?horas.filter(h=>h>=d.faixa[0]&&h<=d.faixa[1]&&!(h>=12&&h<13)&&!d.ocupados.includes(h)).length:null;
+    return `<th>${NOMES[i]}<small>${br(d.data)}</small>${livres===null?'<span class="livres">'+(d.feriado?d.feriado:'—')+'</span>':'<span class="livres">'+livres+' livre'+(livres===1?'':'s')+'</span>'}</th>`}).join('')+'</tr>';
+  horas.forEach(h=>{
+    html+=`<tr><td class="h">${hm(h)}</td>`+w.map(d=>{
+      if(!d.faixa||h<d.faixa[0]||h>d.faixa[1])return '<td class="c fora"></td>';
+      if(d.feriado)return '<td class="c fora">Feriado</td>';
+      if(h>=12&&h<13)return '<td class="c fora">Almoço</td>';
+      return d.ocupados.includes(h)?'<td class="c ocupado">Ocupada</td>':'<td class="c livre">Livre</td>'}).join('')+'</tr>';
+  });
+  $('tab').innerHTML=html;
+  const a=dados.atualizado?new Date(dados.atualizado):null;
+  $('rod').textContent=a&&!isNaN(a)?'Atualizado em '+a.toLocaleDateString('pt-BR')+' às '+a.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+}
+async function carregar(primeira){
+  if(!token){$('msg').textContent='Este link está incompleto. Peça o link correto.';return}
+  try{
+    const r=await fetch('/api/visita?t='+encodeURIComponent(token),{cache:'no-store'});
+    if(r.status===401||r.status===404){$('msg').textContent='Link inválido ou desativado. Peça um link novo.';$('corpo').hidden=true;return}
+    if(!r.ok)throw 0;
+    dados=await r.json();$('msg').hidden=true;$('corpo').hidden=false;
+    if(primeira||sem>=semanas().size)sem=0;
+    desenhar();
+  }catch(e){if(primeira){$('msg').textContent='Não consegui carregar agora. Confira a internet e tente de novo em instantes.'}}
+}
+$('ant').onclick=()=>{if(sem>0){sem--;desenhar()}};
+$('prox').onclick=()=>{if(sem<semanas().size-1){sem++;desenhar()}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&dados)carregar(false)});
+setInterval(()=>{if(document.visibilityState==='visible'&&dados)carregar(false)},120000);
+carregar(true);
+</script>
+</body>
+</html>
