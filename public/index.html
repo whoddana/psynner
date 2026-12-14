@@ -511,6 +511,8 @@ const INSS=0.11, BASE_INSS=0.5; // 11% sobre metade do valor bruto
 const desconto=v=>Math.round(v*BASE_INSS*INSS*100)/100;
 // quantas vezes o paciente compareceu no mês (AAAA-MM)
 const atendimentos=(nome,mes)=>Object.keys(db).filter(k=>k[0]!=='_'&&k.startsWith(mes)&&db[k].sit==='ok'&&db[k].nome?.trim()&&chavePac(db[k].nome)===chavePac(nome)).length+pagos(mes).filter(p=>chavePac(p.nome)===chavePac(nome)).length;
+// faltas = horários marcados como "Desmarcou" ou "Não compareceu" no mês
+const faltas=(nome,mes)=>Object.keys(db).filter(k=>k[0]!=='_'&&k.startsWith(mes)&&(db[k].sit==='desmarcado'||db[k].sit==='faltou')&&db[k].nome?.trim()&&chavePac(db[k].nome)===chavePac(nome)).length;
 const idadeDe=n=>n?.trim()?(db._cad?.[chavePac(n)]?.idade??''):'';
 function setIdade(n,v){
   if(!n?.trim())return;
@@ -1132,7 +1134,7 @@ function pacientes(){
   const filtros=[['todos','Todos'],[0,'Segunda'],[2,'Quarta'],[4,'Sexta']];
   const linha=(p,quando)=>{
     const id=idadeDe(p.nome), idp=chavePac(p.nome), ind=indDe(p.nome), tem=!!db._anam?.[idp];
-    return `<div class="linha item"><span><b>${esc(p.nome)}</b>${id!==''?` · ${esc(id)} anos`:''}${ind?' · Indicação: '+esc(ind):''}${part(p.nome)?' · particular':''}<br><small>${quando}</small></span><span><button class="${tem?'on':''}" data-anam="${esc(idp)}" data-n="${esc(p.nome)}" title="${tem?'Arquivo anexado: '+esc(db._anam[idp].nome):'Anexar anamnese (PDF ou Word)'}">${tem?IC2.check+' ':''}Anamnese</button><span>Neste mês: <b>${atendimentos(p.nome,mes)}</b> · Total: <b>${atendimentos(p.nome,'')}</b></span></span></div>`};
+    return `<div class="linha item"><span><b>${esc(p.nome)}</b>${id!==''?` · ${esc(id)} anos`:''}${ind?' · Indicação: '+esc(ind):''}${part(p.nome)?' · particular':''}<br><small>${quando}</small></span><span><button class="${tem?'on':''}" data-anam="${esc(idp)}" data-n="${esc(p.nome)}" title="${tem?'Arquivo anexado: '+esc(db._anam[idp].nome):'Anexar anamnese (PDF ou Word)'}">${tem?IC2.check+' ':''}Anamnese</button><span>Neste mês: <b>${atendimentos(p.nome,mes)}</b> · Total: <b>${atendimentos(p.nome,'')}</b> · Faltas no mês: <b>${faltas(p.nome,mes)}</b></span></span></div>`};
   let corpo;
   if(modoPac==='hora'){
     const grupos=new Map();
