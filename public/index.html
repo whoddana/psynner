@@ -507,7 +507,7 @@ const valorDe=n=>part(n)?PART:VALOR;
 function setPart(n,v){const id=chavePac(n);db._part=db._part||{};const antes=!!db._part[id];if(v)db._part[id]=true;else delete db._part[id];return antes!==!!v}
 // sessões OK de pacientes tirados da agenda: o valor continua no financeiro
 const pagos=pref=>(db._pago||[]).filter(p=>p.data.startsWith(pref));
-const INSS=0.11, BASE_INSS=0.5; // 11% sobre metade do valor bruto
+const INSS=0.11, BASE_INSS=1; // 11% sobre o valor bruto inteiro
 const desconto=v=>Math.round(v*BASE_INSS*INSS*100)/100;
 // quantas vezes o paciente compareceu no mês (AAAA-MM)
 const atendimentos=(nome,mes)=>Object.keys(db).filter(k=>k[0]!=='_'&&k.startsWith(mes)&&db[k].sit==='ok'&&db[k].nome?.trim()&&chavePac(db[k].nome)===chavePac(nome)).length+pagos(mes).filter(p=>chavePac(p.nome)===chavePac(nome)).length;
@@ -1048,7 +1048,7 @@ function relTela(){
    +`<div class="card relat"><h3>Resumo de ${MESES[+relSel.slice(5,7)-1]}</h3>
     <div class="linha"><b>Sessões</b><span>${d.tn}</span></div>
     <div class="linha"><b>Valor bruto</b><span>${reais(d.tv)}</span></div>
-    <div class="linha"><b>Desconto INSS (11% sobre metade do bruto)</b><span>−${reais(d.dc)}</span></div>
+    <div class="linha"><b>Desconto INSS (11% sobre o bruto)</b><span>−${reais(d.dc)}</span></div>
     <div class="linha tot"><b>Valor líquido do mês</b><span><b>${reais(d.tv-d.dc)}</b></span></div></div>`;
 }
 // versão para imprimir / salvar em PDF
@@ -1063,7 +1063,7 @@ function relPdf(){
   }else{
     const d=relDados(relSel);titulo='Relatório '+d.nome;
     out+=`<h2 style="margin:0 0 8pt">${d.nome}</h2>`+d.semanas.map(w=>`<h3 style="margin:10pt 0 4pt">${w.titulo}</h3><table style="${tb}">${w.linhas.map(l=>`<tr><td style="${td}">${l.rot}</td><td style="${dir}">${l.txt}</td><td style="${dir}">${l.val}</td></tr>`).join('')}<tr><td style="${td}"><b>Total da semana</b></td><td style="${dir}"><b>${plural(w.n)}</b></td><td style="${dir}"><b>${reais(w.v)}</b></td></tr></table>`).join('')
-      +`<h3 style="margin:14pt 0 4pt">Resumo do mês</h3><table style="${tb}"><tr><td style="${td}">Sessões</td><td style="${dir}">${d.tn}</td></tr><tr><td style="${td}">Valor bruto</td><td style="${dir}">${reais(d.tv)}</td></tr><tr><td style="${td}">Desconto INSS (11% sobre metade do bruto)</td><td style="${dir}">−${reais(d.dc)}</td></tr><tr><td style="${td}"><b>Valor líquido</b></td><td style="${dir}"><b>${reais(d.tv-d.dc)}</b></td></tr></table>`;
+      +`<h3 style="margin:14pt 0 4pt">Resumo do mês</h3><table style="${tb}"><tr><td style="${td}">Sessões</td><td style="${dir}">${d.tn}</td></tr><tr><td style="${td}">Valor bruto</td><td style="${dir}">${reais(d.tv)}</td></tr><tr><td style="${td}">Desconto INSS (11% sobre o bruto)</td><td style="${dir}">−${reais(d.dc)}</td></tr><tr><td style="${td}"><b>Valor líquido</b></td><td style="${dir}"><b>${reais(d.tv-d.dc)}</b></td></tr></table>`;
   }
   const antes=document.title;
   $('doc').innerHTML=out;document.title=titulo;
@@ -1103,7 +1103,7 @@ function financeiro(){
   $('fin').innerHTML=`<div class="b"><button data-m="-1">${IC2['chevron-left']} Mês anterior</button><b>${MESES[m]} de ${ano}</b><button data-m="1">Próximo mês ${IC2['chevron-right']}</button></div>
   <div class="painel">
   ${caixa(IC2.wallet+' Valor bruto',reais(total),(oks.length+pg.length)+' atendimento(s) com comparecimento')}
-  ${caixa('Desconto INSS (11%)',reais(desconto(total)),'11% sobre '+reais(total*BASE_INSS)+' (metade do bruto)')}
+  ${caixa('Desconto INSS (11%)',reais(desconto(total)),'11% sobre '+reais(total*BASE_INSS)+' (valor bruto)')}
   ${caixa(IC2.wallet+' Valor líquido',reais(total-desconto(total)),'bruto menos INSS')}
   ${caixa(IC2.repeat+' Previsão do mês',reais(prev),`Líquido ${reais(prev-desconto(prev))}. ${MESES[m]} tem ${diasAt} dias de atendimento${fora?` (${fora} feriado(s) fora${mar?`; ${mar} marcado(s) por você${perda?`, −${reais(perda)}`:''}`:''})`:''}: ${nPrev} sessões (${reais(VALOR)} cada; ${reais(PART)} as particulares).`)}
   ${caixa(IC2.ban+' Desmarcadas',des.length,'não entram no total')}
